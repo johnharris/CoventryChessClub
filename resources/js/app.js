@@ -18,6 +18,10 @@ const boot = () => {
     mountGameViewers();
     mountPostEditor();
     initMediaUploads();
+
+    if (document.querySelector('[data-rich-editor]')) {
+        import('./editor/rich-editor').then(({ mountRichEditors }) => mountRichEditors());
+    }
 };
 
 if (document.readyState === 'loading') {

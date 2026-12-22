@@ -374,6 +374,83 @@ cg-board square.occupied-green-dark {
     @apply not-sr-only fixed top-3 left-3 z-50 rounded-lg bg-club-800 px-4 py-2 text-sm font-semibold text-white;
 }
 
+/* ---------------------------------------------------------------------------
+   Rich-text Markdown editor (TipTap)
+--------------------------------------------------------------------------- */
+
+.rich-editor__btn:not(.hidden) {
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-200/75 hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
+}
+
+.rich-editor__btn[data-active='true'] {
+    @apply bg-club-100 text-club-900 ring-1 ring-club-300/80 ring-inset;
+}
+
+.rich-editor__divider {
+    @apply mx-1 h-4 w-px bg-stone-300/80;
+}
+
+.rich-editor__mode-btn {
+    @apply rounded px-2.5 py-1 text-stone-600 transition-colors hover:text-stone-900;
+}
+
+.rich-editor__mode-btn[data-active='true'] {
+    @apply bg-white text-club-900 shadow-xs;
+}
+
+.rich-editor__bar:not(.hidden),
+.rich-editor__modal:not(.hidden) {
+    display: flex;
+}
+
+.rich-editor__prose {
+    min-height: 20rem;
+}
+
+.rich-editor__prose p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply pointer-events-none float-left h-0 text-stone-400;
+}
+
+.rich-editor__prose img.ProseMirror-selectednode {
+    @apply ring-2 ring-club-600 ring-offset-2;
+}
+
+.rich-editor__prose table {
+    @apply my-4 w-full table-fixed border-collapse rounded-md border border-stone-300;
+}
+
+.rich-editor__prose th,
+.rich-editor__prose td {
+    @apply relative min-w-[4rem] border border-stone-300 px-3 py-2 align-top;
+}
+
+.rich-editor__prose th {
+    @apply bg-stone-100 font-semibold text-stone-900;
+}
+
+.rich-editor__prose .selectedCell::after {
+    content: '';
+    @apply pointer-events-none absolute inset-0 bg-club-500/15;
+}
+
+.rich-editor-fen-card {
+    @apply my-4 flex flex-col gap-4 rounded-xl border border-club-200 bg-club-50/50 p-4 sm:flex-row sm:items-start;
+}
+
+.rich-editor-fen-card__board {
+    width: 10.5rem;
+    flex-shrink: 0;
+}
+
+.rich-editor-fen-card__details {
+    @apply min-w-0 flex-1;
+}
+
+.rich-editor-fen-card__header {
+    @apply flex flex-wrap items-center gap-2;
+}
+
 @media print {
     .no-print {
         display: none !important;
