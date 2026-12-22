@@ -52,6 +52,55 @@ cg-board square.occupied-green-dark {
 }
 
 /* ---------------------------------------------------------------------------
+   Seasonal colour schemes (astronomical switch dates; Spring uses @theme base)
+--------------------------------------------------------------------------- */
+
+/* Summer: Coastal Teal & Slate Blue */
+html[data-season='summer'] {
+    --color-club-50: #f0f7f9;
+    --color-club-100: #daecf1;
+    --color-club-200: #b6d8e3;
+    --color-club-300: #84bccf;
+    --color-club-400: #4e98b2;
+    --color-club-500: #337b96;
+    --color-club-600: #2a637c;
+    --color-club-700: #245066;
+    --color-club-800: #204254;
+    --color-club-900: #1a3544;
+    --color-club-950: #0f202a;
+}
+
+/* Autumn: Mahogany & Warm Claret */
+html[data-season='autumn'] {
+    --color-club-50: #faf4f2;
+    --color-club-100: #f3e4e0;
+    --color-club-200: #e5c8c0;
+    --color-club-300: #d1a296;
+    --color-club-400: #b87666;
+    --color-club-500: #9b5242;
+    --color-club-600: #813f32;
+    --color-club-700: #6a3228;
+    --color-club-800: #572a22;
+    --color-club-900: #46221c;
+    --color-club-950: #28120e;
+}
+
+/* Winter: Midnight Indigo & Frost Slate */
+html[data-season='winter'] {
+    --color-club-50: #f3f5fa;
+    --color-club-100: #e4e9f4;
+    --color-club-200: #c8d3e8;
+    --color-club-300: #9fb2d5;
+    --color-club-400: #718bbc;
+    --color-club-500: #4f6aa0;
+    --color-club-600: #3c5284;
+    --color-club-700: #31436c;
+    --color-club-800: #293758;
+    --color-club-900: #212c46;
+    --color-club-950: #12192a;
+}
+
+/* ---------------------------------------------------------------------------
    Base
 --------------------------------------------------------------------------- */
 

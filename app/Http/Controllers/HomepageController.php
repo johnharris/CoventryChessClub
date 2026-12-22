@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HomepageSetting;
 use App\Support\ChessNotation;
+use App\Support\SeasonalTheme;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,8 +15,18 @@ class HomepageController extends Controller
 {
     public function edit(): View
     {
+        $settings = HomepageSetting::current();
+        $autoSeason = SeasonalTheme::forDate();
+        $activeSeason = SeasonalTheme::active($settings);
+        $nextTransition = SeasonalTheme::nextTransition();
+
         return view('members.admin.homepage.edit', [
-            'settings' => HomepageSetting::current(),
+            'settings' => $settings,
+            'autoSeason' => $autoSeason,
+            'activeSeason' => $activeSeason,
+            'nextTransition' => $nextTransition,
+            'palettes' => SeasonalTheme::palettes(),
+            'seasonBoundaries' => SeasonalTheme::boundariesForYear($nextTransition['at']->year),
         ]);
     }
 
@@ -25,6 +36,7 @@ class HomepageController extends Controller
             'hero_fen' => ['required', 'string', 'max:255'],
             'hero_orientation' => ['required', Rule::in(['white', 'black'])],
             'hero_caption' => ['nullable', 'string', 'max:180'],
+            'theme_season' => ['sometimes', Rule::in(SeasonalTheme::MODES)],
         ]);
 
         if ($error = ChessNotation::fenError($data['hero_fen'])) {
@@ -34,10 +46,16 @@ class HomepageController extends Controller
         $data['hero_fen'] = ChessNotation::normaliseFen($data['hero_fen']);
         $data['hero_caption'] = trim($data['hero_caption'] ?? '') ?: null;
 
+        $previousSeason = HomepageSetting::current()->theme_season ?? SeasonalTheme::MODE_AUTO;
+
         HomepageSetting::query()->updateOrCreate(['id' => 1], $data);
 
+        $status = isset($data['theme_season']) && $data['theme_season'] !== $previousSeason
+            ? 'Homepage settings and colour scheme saved.'
+            : 'Homepage position saved.';
+
         return redirect()->route('members.homepage.edit')
-            ->with('status', 'Homepage position saved.');
+            ->with('status', $status);
     }
 
     public function reset(): RedirectResponse
