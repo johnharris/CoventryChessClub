@@ -1,9 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+@php
+    $activeSeason = \App\Support\SeasonalTheme::active();
+    $activeTheme = \App\Support\SeasonalTheme::metadata($activeSeason);
+@endphp
+<html lang="en" data-season="{{ $activeSeason }}" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="{{ $activeTheme['theme_color'] }}">
 
     <title>@hasSection('title')@yield('title') — {{ config('club.name') }}@else{{ config('club.name') }} — {{ config('club.tagline') }}@endif</title>
 

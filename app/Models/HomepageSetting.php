@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SeasonalTheme;
 use Illuminate\Database\Eloquent\Model;
 
 class HomepageSetting extends Model
@@ -28,6 +29,7 @@ class HomepageSetting extends Model
         'hero_fen',
         'hero_orientation',
         'hero_caption',
+        'theme_season',
     ];
 
     /**
@@ -39,13 +41,14 @@ class HomepageSetting extends Model
         return self::query()->first() ?? new self(self::defaults());
     }
 
-    /** @return array{hero_fen: string, hero_orientation: string, hero_caption: string} */
+    /** @return array{hero_fen: string, hero_orientation: string, hero_caption: string, theme_season: string} */
     public static function defaults(): array
     {
         return [
             'hero_fen' => self::DEFAULT_FEN,
             'hero_orientation' => self::DEFAULT_ORIENTATION,
             'hero_caption' => self::DEFAULT_CAPTION,
+            'theme_season' => SeasonalTheme::MODE_AUTO,
         ];
     }
 

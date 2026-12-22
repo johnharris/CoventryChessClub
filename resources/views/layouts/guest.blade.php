@@ -1,8 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+@php
+    $activeSeason = \App\Support\SeasonalTheme::active();
+    $activeTheme = \App\Support\SeasonalTheme::metadata($activeSeason);
+@endphp
+<html lang="en" data-season="{{ $activeSeason }}" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="{{ $activeTheme['theme_color'] }}">
     <title>@yield('title') — {{ config('club.name') }}</title>
     <meta name="robots" content="noindex">
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">

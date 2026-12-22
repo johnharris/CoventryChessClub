@@ -4,6 +4,7 @@
     @php
         $heroFen = old('hero_fen', $settings->hero_fen);
         $heroOrientation = old('hero_orientation', $settings->hero_orientation);
+        $themeSeason = old('theme_season', $settings->theme_season ?: \App\Support\SeasonalTheme::MODE_AUTO);
     @endphp
 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -117,7 +118,97 @@
                 </div>
             </div>
         </div>
+
+        <div class="card mt-6 p-5 sm:p-6">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h2 class="text-base font-semibold text-stone-900">Site colour scheme</h2>
+                    <p class="mt-1 max-w-2xl text-sm text-stone-600">
+                        By default, the website switches automatically between four seasonal palettes on the
+                        astronomical equinoxes and solstices (UK time). Click any option below to preview it live.
+                    </p>
+                </div>
+                <span class="badge shrink-0 bg-club-100 text-club-800">
+                    Active: {{ $palettes[$activeSeason]['label'] }}
+                </span>
+            </div>
+
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-season-picker data-auto-season="{{ $autoSeason }}">
+                <label class="flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 transition-colors hover:bg-stone-50 {{ $themeSeason === 'auto' ? 'border-club-600 bg-club-50/60 ring-1 ring-club-600' : 'border-stone-200 bg-white' }}">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <input type="radio" name="theme_season" value="auto"
+                                   @checked($themeSeason === 'auto')
+                                   data-season-option
+                                   class="h-4 w-4 border-stone-300 text-club-700 focus:ring-club-600">
+                            <span class="text-sm font-semibold text-stone-900">Automatic</span>
+                        </div>
+                        <p class="mt-1.5 text-xs leading-relaxed text-stone-600">
+                            Follows the astronomical seasons. Currently <strong>{{ $palettes[$autoSeason]['label'] }}</strong>;
+                            next change to <strong>{{ $palettes[$nextTransition['season']]['label'] }}</strong> on
+                            {{ $nextTransition['at']->format('j M Y') }}.
+                        </p>
+                    </div>
+                    <div class="mt-3 flex gap-1" aria-hidden="true">
+                        @foreach ($palettes as $meta)
+                            <span class="h-3.5 flex-1 rounded-sm" style="background-color: {{ $meta['swatches'][700] }};"></span>
+                        @endforeach
+                    </div>
+                </label>
+
+                @foreach ($palettes as $key => $meta)
+                    <label class="flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 transition-colors hover:bg-stone-50 {{ $themeSeason === $key ? 'border-club-600 bg-club-50/60 ring-1 ring-club-600' : 'border-stone-200 bg-white' }}">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="theme_season" value="{{ $key }}"
+                                       @checked($themeSeason === $key)
+                                       data-season-option
+                                       class="h-4 w-4 border-stone-300 text-club-700 focus:ring-club-600">
+                                <span class="text-sm font-semibold text-stone-900">{{ $meta['label'] }}</span>
+                            </div>
+                            <p class="mt-1 text-xs font-medium text-stone-700">{{ $meta['palette'] }}</p>
+                            <p class="mt-1 text-[11px] text-stone-500">
+                                Starts {{ $seasonBoundaries[$key]->format('j M') }}
+                            </p>
+                        </div>
+                        <div class="mt-3 flex gap-1" aria-hidden="true">
+                            @foreach ([100, 500, 700, 900, 950] as $step)
+                                <span class="h-3.5 flex-1 rounded-sm border border-black/5" style="background-color: {{ $meta['swatches'][$step] }};"></span>
+                            @endforeach
+                        </div>
+                    </label>
+                @endforeach
+            </div>
+
+            @error('theme_season') <p class="field-error mt-2">{{ $message }}</p> @enderror
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
+                <p class="text-xs text-stone-500">
+                    Astronomical switch dates ({{ $nextTransition['at']->year }}, UK time):
+                    Spring {{ $seasonBoundaries['spring']->format('j M') }} &middot;
+                    Summer {{ $seasonBoundaries['summer']->format('j M') }} &middot;
+                    Autumn {{ $seasonBoundaries['autumn']->format('j M') }} &middot;
+                    Winter {{ $seasonBoundaries['winter']->format('j M') }}.
+                </p>
+                <button type="submit" class="btn-primary !py-2 text-sm">Save colour scheme</button>
+            </div>
+        </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const picker = document.querySelector('[data-season-picker]');
+            if (!picker) return;
+            const autoSeason = picker.dataset.autoSeason || 'spring';
+            picker.querySelectorAll('[data-season-option]').forEach((input) => {
+                input.addEventListener('change', () => {
+                    if (!input.checked) return;
+                    document.documentElement.dataset.season =
+                        input.value === 'auto' ? autoSeason : input.value;
+                });
+            });
+        });
+    </script>
 
     <div class="card mt-6 border-amber-200 bg-amber-50 p-5 sm:p-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
