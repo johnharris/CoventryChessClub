@@ -3,7 +3,12 @@
     'orientation' => 'white',
     'moveText' => null,
     'compact' => false,
+    'viewerId' => null,
 ])
+
+@php
+    $resolvedViewerId = $viewerId ?: (isset($attributes) ? $attributes->get('id', 'main') : 'main');
+@endphp
 
 {{--
     The annotated game viewer: a lichess-style board with a clickable move list.
@@ -71,12 +76,12 @@
             <p data-viewer-comment hidden class="border-t border-stone-200 px-4 py-3 text-sm leading-relaxed text-stone-700 italic"></p>
 
             <div class="border-t border-stone-200 px-4 py-3">
-                <label class="mb-1.5 block text-xs font-semibold tracking-wider text-stone-500 uppercase" for="viewer-fen-{{ $attributes->get('id', 'main') }}">
+                <label class="mb-1.5 block text-xs font-semibold tracking-wider text-stone-500 uppercase" for="viewer-fen-{{ $resolvedViewerId }}">
                     Position (FEN)
                 </label>
                 <div class="flex gap-1.5">
                     <input
-                        id="viewer-fen-{{ $attributes->get('id', 'main') }}"
+                        id="viewer-fen-{{ $resolvedViewerId }}"
                         data-viewer-fen
                         type="text"
                         readonly

@@ -33,7 +33,11 @@ it('renders the visual rich-text editor toolbar and progressive textarea on the 
         ->assertSee('data-editor-cmd="bulletList"', false)
         ->assertSee('data-editor-cmd="link"', false)
         ->assertSee('data-editor-cmd="board"', false)
+        ->assertSee('data-editor-cmd="notation"', false)
         ->assertSee('data-editor-cmd="table"', false)
+        ->assertSee('data-editor-notation-bar', false)
+        ->assertSee('data-notation-symbol="♘"', false)
+        ->assertSee('data-notation-pgn-input', false)
         ->assertSee('data-editor-mode="visual"', false)
         ->assertSee('data-editor-mode="markdown"', false)
         ->assertSee('data-body-input', false);
@@ -132,4 +136,49 @@ it('saves and renders visual-editor Markdown including hard line breaks, lists, 
         ->assertDontSee('<script>alert("xss")</script>', false);
 
     expect((string) Markdown::toHtml($body))->toContain('&lt;script&gt;');
+});
+
+it('renders inline playable ```pgn game blocks inside posts and falls back safely for invalid PGN or HTML', function () {
+    $member = createEditorMember();
+
+    $body = implode("\n", [
+        '## Match Highlight',
+        '',
+        'Key moment: **1. e4 e5 2. ♘f3 ♘c6 3. ♗b5!**',
+        '',
+        '```pgn',
+        'Caption: Board 1 — Coventry A vs Leamington',
+        'Orientation: black',
+        '[White "Alice Smith"]',
+        '[Black "Bob Jones"]',
+        '[Result "1-0"]',
+        '',
+        '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0',
+        '```',
+        '',
+        '```pgn',
+        'not a valid pgn at all <script>alert(1)</script>',
+        '```',
+    ]);
+
+    $this->actingAs($member)
+        ->post(route('members.posts.store'), [
+            'type' => Post::TYPE_GENERAL,
+            'title' => 'Inline PGN Report',
+            'body' => $body,
+            'is_published' => '1',
+        ])
+        ->assertRedirect();
+
+    $post = Post::where('slug', 'inline-pgn-report')->firstOrFail();
+
+    $this->get(route('posts.show', $post))
+        ->assertOk()
+        ->assertSee('data-game-viewer', false)
+        ->assertSee('data-orientation="black"', false)
+        ->assertSee('Alice Smith', false)
+        ->assertSee('Bob Jones', false)
+        ->assertSee('Board 1 — Coventry A vs Leamington', false)
+        ->assertSee('viewer-fen-inline-0', false)
+        ->assertDontSee('<script>alert(1)</script>', false);
 });

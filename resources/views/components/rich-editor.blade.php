@@ -96,6 +96,10 @@
                             title="Insert a chess position diagram" class="rich-editor__btn">
                         Chess board
                     </button>
+                    <button type="button" data-editor-cmd="notation" data-active="false"
+                            title="Insert chess symbols, format moves, or embed a playable PGN game" class="rich-editor__btn">
+                        Notation / PGN
+                    </button>
                     <button type="button" data-editor-cmd="table" data-active="false"
                             title="Insert a table" class="rich-editor__btn">
                         Table
@@ -154,6 +158,152 @@
             </div>
         </div>
 
+        {{-- Chess notation & PGN formatting helper bar --}}
+        <div data-editor-notation-bar class="rich-editor__bar mt-2 hidden flex-col gap-3 rounded-lg border border-stone-200 bg-white p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
+                <div class="inline-flex rounded-md bg-stone-100 p-0.5 text-xs font-medium" role="tablist" aria-label="Chess notation helper">
+                    <button type="button" role="tab" data-notation-tab="symbols" data-active="true" aria-selected="true"
+                            class="rich-editor__mode-btn">
+                        Symbols &amp; moves
+                    </button>
+                    <button type="button" role="tab" data-notation-tab="pgn" data-active="false" aria-selected="false"
+                            class="rich-editor__mode-btn">
+                        Embed PGN game
+                    </button>
+                </div>
+                <button type="button" data-notation-close class="btn-ghost !px-2 !py-1 text-xs">
+                    Close
+                </button>
+            </div>
+
+            {{-- Tab 1: Quick chess symbols + move sequence formatter --}}
+            <div data-notation-pane="symbols" class="space-y-3">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <span class="mr-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase">Pieces</span>
+                        <button type="button" data-notation-symbol="♔" title="King" class="rich-editor__chip text-sm">♔</button>
+                        <button type="button" data-notation-symbol="♕" title="Queen" class="rich-editor__chip text-sm">♕</button>
+                        <button type="button" data-notation-symbol="♖" title="Rook" class="rich-editor__chip text-sm">♖</button>
+                        <button type="button" data-notation-symbol="♗" title="Bishop" class="rich-editor__chip text-sm">♗</button>
+                        <button type="button" data-notation-symbol="♘" title="Knight" class="rich-editor__chip text-sm">♘</button>
+                        <span class="mx-1 h-4 w-px bg-stone-200" aria-hidden="true"></span>
+                        <span class="mr-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase">Moves</span>
+                        <button type="button" data-notation-symbol="O-O" title="Kingside castling" class="rich-editor__chip font-mono">O-O</button>
+                        <button type="button" data-notation-symbol="O-O-O" title="Queenside castling" class="rich-editor__chip font-mono">O-O-O</button>
+                        <button type="button" data-notation-symbol="+" title="Check" class="rich-editor__chip font-mono">+</button>
+                        <button type="button" data-notation-symbol="#" title="Checkmate" class="rich-editor__chip font-mono">#</button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1">
+                        <span class="mr-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase">Evaluation</span>
+                        <button type="button" data-notation-symbol="!" title="Good move" class="rich-editor__chip font-semibold">!</button>
+                        <button type="button" data-notation-symbol="!!" title="Brilliant move" class="rich-editor__chip font-semibold">!!</button>
+                        <button type="button" data-notation-symbol="?" title="Mistake" class="rich-editor__chip font-semibold">?</button>
+                        <button type="button" data-notation-symbol="??" title="Blunder" class="rich-editor__chip font-semibold">??</button>
+                        <button type="button" data-notation-symbol="!?" title="Interesting move" class="rich-editor__chip font-semibold">!?</button>
+                        <button type="button" data-notation-symbol="?!" title="Dubious move" class="rich-editor__chip font-semibold">?!</button>
+                        <button type="button" data-notation-symbol="±" title="White is clearly better" class="rich-editor__chip">±</button>
+                        <button type="button" data-notation-symbol="∓" title="Black is clearly better" class="rich-editor__chip">∓</button>
+                        <button type="button" data-notation-symbol="=" title="Equal position" class="rich-editor__chip">=</button>
+                        <button type="button" data-notation-symbol="∞" title="Unclear position" class="rich-editor__chip">∞</button>
+                        <span class="mx-1 h-4 w-px bg-stone-200" aria-hidden="true"></span>
+                        <span class="mr-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase">Result</span>
+                        <button type="button" data-notation-symbol="1–0" title="White wins" class="rich-editor__chip font-mono">1–0</button>
+                        <button type="button" data-notation-symbol="0–1" title="Black wins" class="rich-editor__chip font-mono">0–1</button>
+                        <button type="button" data-notation-symbol="½–½" title="Draw" class="rich-editor__chip font-mono">½–½</button>
+                    </div>
+                </div>
+
+                <div class="rounded-lg border border-stone-200 bg-stone-50/70 p-2.5">
+                    <label class="mb-1 block text-xs font-medium text-stone-700">
+                        Tidy a move sequence <span class="font-normal text-stone-500">(paste messy moves to clean spacing &amp; castling)</span>
+                    </label>
+                    <textarea rows="2" data-notation-moves-input
+                              placeholder="e.g. 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.0-0!"
+                              class="field-input !py-1.5 font-mono text-xs"></textarea>
+
+                    <div data-notation-moves-preview-wrap class="mt-2 hidden rounded-md border border-club-200 bg-white px-2.5 py-1.5 text-xs text-stone-800">
+                        <span class="mr-1.5 text-[11px] font-semibold text-club-700 uppercase">Preview:</span>
+                        <span data-notation-moves-preview></span>
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-stone-700">
+                            <label class="inline-flex cursor-pointer items-center gap-1.5">
+                                <input type="checkbox" data-notation-figurines class="h-3.5 w-3.5 rounded border-stone-300 text-club-700">
+                                Piece symbols (♘f3)
+                            </label>
+                            <label class="inline-flex cursor-pointer items-center gap-1.5">
+                                <input type="checkbox" data-notation-bold checked class="h-3.5 w-3.5 rounded border-stone-300 text-club-700">
+                                Bold moves
+                            </label>
+                        </div>
+                        <button type="button" data-notation-moves-insert disabled class="btn-primary !px-3 !py-1.5 text-xs disabled:opacity-50">
+                            Insert formatted moves
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Tab 2: Embed an interactive playable PGN game viewer inline --}}
+            <div data-notation-pane="pgn" class="hidden space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-stone-600">
+                        Paste a PGN or upload a <code class="rounded bg-stone-100 px-1 py-0.5 font-mono text-[11px]">.pgn</code> file to embed an interactive step-through game board inside your post.
+                    </p>
+                    <label class="btn-secondary cursor-pointer !px-2.5 !py-1 text-xs">
+                        <span>Upload .pgn file</span>
+                        <input type="file" accept=".pgn,text/plain" class="hidden" data-notation-pgn-file>
+                    </label>
+                </div>
+
+                <div>
+                    <textarea rows="5" data-notation-pgn-input
+                              placeholder="[White &quot;Alice&quot;]&#10;[Black &quot;Bob&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0"
+                              class="field-input !py-1.5 font-mono text-xs"></textarea>
+                    <p data-notation-pgn-feedback data-state="neutral"
+                       class="mt-1 text-xs data-[state=error]:font-medium data-[state=error]:text-red-600 data-[state=neutral]:text-stone-500 data-[state=ok]:text-club-700">
+                        Paste a PGN above to check the moves.
+                    </p>
+                </div>
+
+                <div class="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-stone-600">
+                            Caption <span class="text-stone-400">(optional)</span>
+                        </label>
+                        <input type="text" data-notation-pgn-caption maxlength="180"
+                               placeholder="e.g. Board 1 — Coventry A vs Leamington"
+                               class="field-input !py-1.5 text-sm">
+                    </div>
+                    <div>
+                        <span class="mb-1 block text-xs font-medium text-stone-600">Show board from</span>
+                        <div class="flex gap-1.5">
+                            <label class="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-300 px-2.5 py-1.5 text-xs hover:bg-stone-50">
+                                <input type="radio" name="{{ $id }}_pgn_orientation" value="white" data-notation-pgn-orientation checked
+                                       class="h-3.5 w-3.5 border-stone-300 text-club-700">
+                                White
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-300 px-2.5 py-1.5 text-xs hover:bg-stone-50">
+                                <input type="radio" name="{{ $id }}_pgn_orientation" value="black" data-notation-pgn-orientation
+                                       class="h-3.5 w-3.5 border-stone-300 text-club-700">
+                                Black
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" data-notation-pgn-cancel class="btn-ghost !px-2.5 !py-1.5 text-xs">
+                        Cancel
+                    </button>
+                    <button type="button" data-notation-pgn-save disabled class="btn-primary !px-3 !py-1.5 text-xs disabled:opacity-50">
+                        Insert playable game
+                    </button>
+                </div>
+            </div>
+        </div>
+
         {{-- Contextual table bar (only visible when cursor is inside a table) --}}
         <div data-editor-table-bar class="rich-editor__bar mt-2 hidden flex-wrap items-center gap-1.5 rounded-lg border border-club-200 bg-club-50/70 px-2.5 py-1.5 text-xs">
             <span class="mr-1 font-semibold text-club-800">Table:</span>
@@ -197,7 +347,8 @@
                 <code class="rounded bg-white px-1 py-0.5 font-mono text-[11px]">*italic*</code>,
                 <code class="rounded bg-white px-1 py-0.5 font-mono text-[11px]">- list</code>,
                 <code class="rounded bg-white px-1 py-0.5 font-mono text-[11px]">[link](https://…)</code>,
-                <code class="rounded bg-white px-1 py-0.5 font-mono text-[11px]">```fen</code>.
+                <code class="rounded bg-white px-1 py-0.5 font-mono text-[11px]">```fen</code>,
+                <code class="rounded bg-white px-1 py-0.5 font-mono text-[11px]">```pgn</code>.
             </span>
         </div>
 

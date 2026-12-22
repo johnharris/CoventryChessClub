@@ -14,6 +14,12 @@ import {
     formatFenBlock,
     parseFenBlock,
 } from './fen-block';
+import {
+    formatNotation,
+    formatPgnBlock,
+    parsePgnBlock,
+} from './chess-notation';
+import { parsePgn } from '../chess/pgn';
 
 function describeFile(file) {
     return file.name
@@ -132,6 +138,27 @@ function mountSingleEditor(root) {
     const linkRemoveBtn = root.querySelector('[data-editor-link-remove]');
     const linkCancelBtn = root.querySelector('[data-editor-link-cancel]');
 
+    // Chess notation & PGN helper bar elements
+    const notationBar = root.querySelector('[data-editor-notation-bar]');
+    const notationTabs = notationBar?.querySelectorAll('[data-notation-tab]') ?? [];
+    const notationPanes = notationBar?.querySelectorAll('[data-notation-pane]') ?? [];
+    const notationCloseBtn = notationBar?.querySelector('[data-notation-close]');
+    const notationSymbolBtns = notationBar?.querySelectorAll('[data-notation-symbol]') ?? [];
+    const notationMovesInput = notationBar?.querySelector('[data-notation-moves-input]');
+    const notationMovesPreviewWrap = notationBar?.querySelector('[data-notation-moves-preview-wrap]');
+    const notationMovesPreview = notationBar?.querySelector('[data-notation-moves-preview]');
+    const notationFigurinesCheck = notationBar?.querySelector('[data-notation-figurines]');
+    const notationBoldCheck = notationBar?.querySelector('[data-notation-bold]');
+    const notationMovesInsertBtn = notationBar?.querySelector('[data-notation-moves-insert]');
+    const notationPgnFileInput = notationBar?.querySelector('[data-notation-pgn-file]');
+    const notationPgnInput = notationBar?.querySelector('[data-notation-pgn-input]');
+    const notationPgnFeedback = notationBar?.querySelector('[data-notation-pgn-feedback]');
+    const notationPgnCaptionInput = notationBar?.querySelector('[data-notation-pgn-caption]');
+    const notationPgnOrientationInputs =
+        notationBar?.querySelectorAll('[data-notation-pgn-orientation]') ?? [];
+    const notationPgnSaveBtn = notationBar?.querySelector('[data-notation-pgn-save]');
+    const notationPgnCancelBtn = notationBar?.querySelector('[data-notation-pgn-cancel]');
+
     // Chess board modal elements
     const fenModal = root.querySelector('[data-editor-fen-modal]');
     const fenBoardEl = fenModal?.querySelector('[data-modal-fen-board]');
@@ -150,6 +177,7 @@ function mountSingleEditor(root) {
 
     let mode = 'visual';
     let fenEditTarget = null; // { pos, nodeSize } when editing an existing ```fen block
+    let pgnEditTarget = null; // { pos, nodeSize } when editing an existing ```pgn block
     let modalBoard = null;
     const modalChess = new Chess();
 
@@ -443,6 +471,7 @@ function mountSingleEditor(root) {
             }),
             FenCodeBlock.configure({
                 onEditFen: (node, getPos) => openFenModal(node, getPos),
+                onEditPgn: (node, getPos) => openNotationBar('pgn', node, getPos),
             }),
             Image.configure({
                 inline: false,
@@ -512,6 +541,7 @@ function mountSingleEditor(root) {
 
     const openLinkBar = () => {
         if (!linkBar || !linkUrlInput) return;
+        closeNotationBar();
 
         const isLink = editor.isActive('link');
         const currentHref = isLink ? editor.getAttributes('link').href ?? '' : '';
@@ -584,6 +614,267 @@ function mountSingleEditor(root) {
     });
 
     /* -------------------------------------------------------------------- */
+    /* Chess notation & PGN helper bar                                      */
+    /* -------------------------------------------------------------------- */
+
+    const setNotationTab = (tabName) => {
+        notationTabs.forEach((btn) => {
+            const active = btn.dataset.notationTab === tabName;
+            btn.dataset.active = active ? 'true' : 'false';
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        notationPanes.forEach((pane) => {
+            pane.classList.toggle('hidden', pane.dataset.notationPane !== tabName);
+        });
+    };
+
+    const updateMovesPreview = () => {
+        if (!notationMovesInput) return;
+        const formatted = formatNotation(notationMovesInput.value, {
+            figurines: Boolean(notationFigurinesCheck?.checked),
+        });
+
+        if (notationMovesPreview) {
+            notationMovesPreview.textContent = formatted;
+            notationMovesPreview.classList.toggle('font-semibold', Boolean(notationBoldCheck?.checked));
+        }
+        notationMovesPreviewWrap?.classList.toggle('hidden', !formatted);
+        if (notationMovesInsertBtn) {
+            notationMovesInsertBtn.disabled = !formatted;
+        }
+    };
+
+    const reportNotationPgn = () => {
+        if (!notationPgnInput || !notationPgnFeedback) return;
+        const raw = notationPgnInput.value.trim();
+
+        if (!raw) {
+            notationPgnFeedback.textContent = 'Paste a PGN above to check the moves.';
+            notationPgnFeedback.dataset.state = 'neutral';
+            if (notationPgnSaveBtn) notationPgnSaveBtn.disabled = true;
+            return;
+        }
+
+        const parsed = parsePgn(raw);
+        if (!parsed.ok) {
+            notationPgnFeedback.textContent = parsed.error || 'This PGN could not be read.';
+            notationPgnFeedback.dataset.state = 'error';
+            if (notationPgnSaveBtn) notationPgnSaveBtn.disabled = true;
+            return;
+        }
+
+        if (!parsed.moves.length) {
+            notationPgnFeedback.textContent = 'That PGN contains no moves yet.';
+            notationPgnFeedback.dataset.state = 'error';
+            if (notationPgnSaveBtn) notationPgnSaveBtn.disabled = true;
+            return;
+        }
+
+        const fullMoves = Math.ceil(parsed.moves.length / 2);
+        const white = parsed.headers?.White;
+        const black = parsed.headers?.Black;
+        const result = parsed.headers?.Result && parsed.headers.Result !== '*' ? parsed.headers.Result : null;
+        const players = white || black ? ` (${white || 'White'} vs ${black || 'Black'}${result ? `, ${result}` : ''})` : result ? ` (${result})` : '';
+
+        notationPgnFeedback.textContent = `Valid game — ${fullMoves} ${fullMoves === 1 ? 'move' : 'moves'}${players}.`;
+        notationPgnFeedback.dataset.state = 'ok';
+        if (notationPgnSaveBtn) notationPgnSaveBtn.disabled = false;
+    };
+
+    const closeNotationBar = () => {
+        notationBar?.classList.add('hidden');
+        pgnEditTarget = null;
+        refreshToolbar();
+    };
+
+    function openNotationBar(tabName = 'symbols', existingNode = null, getPos = null) {
+        if (!notationBar) return;
+        closeLinkBar();
+
+        if (existingNode && typeof getPos === 'function') {
+            const pos = getPos();
+            pgnEditTarget = typeof pos === 'number' ? { pos, nodeSize: existingNode.nodeSize } : null;
+            const parsed = parsePgnBlock(existingNode.textContent);
+            if (notationPgnInput) notationPgnInput.value = parsed.pgn;
+            if (notationPgnCaptionInput) notationPgnCaptionInput.value = parsed.caption;
+            notationPgnOrientationInputs.forEach((input) => {
+                input.checked = input.value === parsed.orientation;
+            });
+            if (notationPgnSaveBtn) notationPgnSaveBtn.textContent = 'Update playable game';
+        } else {
+            pgnEditTarget = null;
+            if (notationPgnSaveBtn) notationPgnSaveBtn.textContent = 'Insert playable game';
+
+            // If the author selected a move sequence in the editor, pre-fill the formatter.
+            if (tabName === 'symbols' && mode === 'visual' && notationMovesInput) {
+                const { from, to } = editor.state.selection;
+                if (to > from) {
+                    const selected = editor.state.doc.textBetween(from, to, ' ').trim();
+                    if (selected && selected.length <= 400) {
+                        notationMovesInput.value = selected;
+                    }
+                }
+            }
+        }
+
+        setNotationTab(tabName);
+        notationBar.classList.remove('hidden');
+        updateMovesPreview();
+        reportNotationPgn();
+        refreshToolbar();
+
+        if (tabName === 'pgn') {
+            notationPgnInput?.focus();
+        }
+    }
+
+    if (notationBar) {
+        notationTabs.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const nextTab = btn.dataset.notationTab === 'pgn' ? 'pgn' : 'symbols';
+                setNotationTab(nextTab);
+                if (nextTab === 'pgn') {
+                    reportNotationPgn();
+                } else {
+                    updateMovesPreview();
+                }
+            });
+        });
+
+        notationCloseBtn?.addEventListener('click', () => {
+            closeNotationBar();
+            if (mode === 'visual') editor.commands.focus();
+        });
+
+        notationPgnCancelBtn?.addEventListener('click', () => {
+            closeNotationBar();
+            if (mode === 'visual') editor.commands.focus();
+        });
+
+        // Keep ProseMirror's cursor intact when tapping quick symbol chips.
+        notationSymbolBtns.forEach((btn) => {
+            btn.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+            });
+            btn.addEventListener('click', () => {
+                const symbol = btn.dataset.notationSymbol ?? '';
+                if (!symbol) return;
+                if (mode === 'markdown') {
+                    insertTextAtCursor(textarea, symbol);
+                } else {
+                    editor.chain().focus().insertContent(symbol).run();
+                    syncToTextarea();
+                }
+            });
+        });
+
+        notationMovesInput?.addEventListener('input', updateMovesPreview);
+        notationFigurinesCheck?.addEventListener('change', updateMovesPreview);
+        notationBoldCheck?.addEventListener('change', updateMovesPreview);
+
+        notationMovesInsertBtn?.addEventListener('click', () => {
+            const formatted = formatNotation(notationMovesInput?.value ?? '', {
+                figurines: Boolean(notationFigurinesCheck?.checked),
+            });
+            if (!formatted) return;
+
+            const useBold = Boolean(notationBoldCheck?.checked);
+
+            if (mode === 'markdown') {
+                insertTextAtCursor(textarea, useBold ? `**${formatted}**` : formatted);
+            } else {
+                const content = useBold
+                    ? { type: 'text', text: formatted, marks: [{ type: 'bold' }] }
+                    : formatted;
+                editor.chain().focus().insertContent(content).run();
+                syncToTextarea();
+            }
+
+            if (notationMovesInput) notationMovesInput.value = '';
+            updateMovesPreview();
+            setStatus('Formatted moves inserted.');
+        });
+
+        notationPgnInput?.addEventListener('input', reportNotationPgn);
+
+        notationPgnFileInput?.addEventListener('change', async () => {
+            const file = notationPgnFileInput.files?.[0];
+            if (!file || !notationPgnInput) return;
+            try {
+                notationPgnInput.value = (await file.text()).trim();
+                reportNotationPgn();
+            } catch {
+                if (notationPgnFeedback) {
+                    notationPgnFeedback.textContent = 'Could not read that PGN file.';
+                    notationPgnFeedback.dataset.state = 'error';
+                }
+            }
+            notationPgnFileInput.value = '';
+        });
+
+        notationPgnSaveBtn?.addEventListener('click', () => {
+            const pgn = notationPgnInput?.value.trim() ?? '';
+            if (!pgn) return;
+
+            const parsed = parsePgn(pgn);
+            if (!parsed.ok || !parsed.moves.length) {
+                reportNotationPgn();
+                return;
+            }
+
+            const orientation =
+                notationBar.querySelector('[data-notation-pgn-orientation]:checked')?.value ||
+                'white';
+            const blockBody = formatPgnBlock({
+                pgn,
+                caption: notationPgnCaptionInput?.value ?? '',
+                orientation,
+            });
+
+            if (mode === 'markdown') {
+                insertTextAtCursor(textarea, asMarkdownBlock(textarea, `\`\`\`pgn\n${blockBody}\n\`\`\``));
+                if (notationPgnInput) notationPgnInput.value = '';
+                if (notationPgnCaptionInput) notationPgnCaptionInput.value = '';
+                closeNotationBar();
+                return;
+            }
+
+            const nodeSpec = {
+                type: 'codeBlock',
+                attrs: { language: 'pgn' },
+                content: [{ type: 'text', text: blockBody }],
+            };
+
+            if (pgnEditTarget) {
+                editor
+                    .chain()
+                    .focus()
+                    .insertContentAt(
+                        {
+                            from: pgnEditTarget.pos,
+                            to: pgnEditTarget.pos + pgnEditTarget.nodeSize,
+                        },
+                        nodeSpec
+                    )
+                    .run();
+            } else {
+                editor
+                    .chain()
+                    .focus()
+                    .insertContent([nodeSpec, { type: 'paragraph' }])
+                    .run();
+            }
+
+            const wasEditing = Boolean(pgnEditTarget);
+            syncToTextarea();
+            if (notationPgnInput) notationPgnInput.value = '';
+            if (notationPgnCaptionInput) notationPgnCaptionInput.value = '';
+            closeNotationBar();
+            setStatus(wasEditing ? 'Playable game updated.' : 'Playable game added.');
+        });
+    }
+
+    /* -------------------------------------------------------------------- */
     /* Toolbar commands & active states                                     */
     /* -------------------------------------------------------------------- */
 
@@ -604,6 +895,13 @@ function mountSingleEditor(root) {
             }
         },
         board: () => openFenModal(),
+        notation: () => {
+            if (notationBar && !notationBar.classList.contains('hidden')) {
+                closeNotationBar();
+            } else {
+                openNotationBar('symbols');
+            }
+        },
         table: () =>
             editor
                 .chain()
@@ -628,6 +926,7 @@ function mountSingleEditor(root) {
         orderedList: () => editor.isActive('orderedList'),
         blockquote: () => editor.isActive('blockquote'),
         link: () => editor.isActive('link'),
+        notation: () => Boolean(notationBar && !notationBar.classList.contains('hidden')),
         table: () => editor.isActive('table'),
     };
 
@@ -675,6 +974,7 @@ function mountSingleEditor(root) {
         if (nextMode === mode) return;
 
         closeLinkBar();
+        closeNotationBar();
 
         if (nextMode === 'markdown') {
             syncToTextarea();
