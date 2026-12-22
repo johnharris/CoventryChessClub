@@ -64,6 +64,7 @@
                         @include('partials.static-board', [
                             'fen' => $homepageSettings->hero_fen,
                             'orientation' => $homepageSettings->hero_orientation,
+                            'highlightOccupied' => $homepageSettings->isChristmasTree(),
                         ])
                         @if ($homepageSettings->hero_caption)
                             <p class="mt-3 text-center text-sm text-club-300">
