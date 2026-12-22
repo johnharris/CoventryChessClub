@@ -37,6 +37,37 @@ const checkedColour = (fen) => {
 
 const turnColour = (fen) => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+/**
+ * Highlight every square containing a pawn or piece, distinguishing light and
+ * dark squares so the checkerboard contrast stays clear under both colours.
+ */
+const occupiedSquareClasses = (fen) => {
+    const classes = new Map();
+    const ranks = fen.split(' ')[0].split('/');
+
+    ranks.forEach((rank, rankIdx) => {
+        const rankNumber = 8 - rankIdx;
+        let fileIdx = 0;
+
+        for (const ch of rank) {
+            if (ch >= '1' && ch <= '8') {
+                fileIdx += Number(ch);
+            } else if (fileIdx < 8) {
+                const isLight = (fileIdx + rankNumber) % 2 === 0;
+                classes.set(
+                    `${FILES[fileIdx]}${rankNumber}`,
+                    isLight ? 'occupied-green-light' : 'occupied-green-dark'
+                );
+                fileIdx += 1;
+            }
+        }
+    });
+
+    return classes;
+};
+
 const parseLastMove = (value) => {
     if (!value) return undefined;
 
@@ -51,6 +82,9 @@ export const createStaticBoard = (element) => {
 
     if (!fen) return null;
 
+    const customHighlight =
+        element.dataset.highlightOccupied === 'true' ? occupiedSquareClasses(fen) : undefined;
+
     const api = Chessground(element, {
         fen,
         orientation: element.dataset.orientation === 'black' ? 'black' : 'white',
@@ -60,7 +94,11 @@ export const createStaticBoard = (element) => {
         lastMove: parseLastMove(element.dataset.lastMove),
         turnColor: turnColour(fen),
         check: checkedColour(fen),
-        highlight: { lastMove: true, check: true },
+        highlight: {
+            lastMove: true,
+            check: true,
+            ...(customHighlight ? { custom: customHighlight } : {}),
+        },
         animation: { enabled: false },
         drawable: { enabled: false, visible: false },
     });

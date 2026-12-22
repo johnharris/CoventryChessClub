@@ -58,4 +58,9 @@ class HomepageSetting extends Model
             'hero_caption' => self::ITALIAN_GAME_CAPTION,
         ];
     }
+
+    public function isChristmasTree(): bool
+    {
+        return $this->hero_fen === self::CHRISTMAS_TREE_FEN;
+    }
 }

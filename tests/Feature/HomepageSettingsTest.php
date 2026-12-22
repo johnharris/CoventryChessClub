@@ -29,6 +29,7 @@ it('shows the Christmas tree composition on a fresh installation without creatin
     $this->get('/')
         ->assertOk()
         ->assertSee(HomepageSetting::CHRISTMAS_TREE_FEN, false)
+        ->assertSee('data-highlight-occupied="true"', false)
         ->assertSee(HomepageSetting::CHRISTMAS_TREE_CAPTION);
 
     $this->assertDatabaseCount('homepage_settings', 0);
@@ -72,6 +73,7 @@ it('lets an administrator change the homepage position, viewpoint and caption', 
         ->assertOk()
         ->assertSee('data-fen="'.$fen.'"', false)
         ->assertSee('data-orientation="black"', false)
+        ->assertDontSee('data-highlight-occupied="true"', false)
         ->assertSee($caption);
 });
 
