@@ -32,9 +32,10 @@ class Markdown
             return new HtmlString('');
         }
 
-        // Pull out the fenced FEN blocks first, leaving a placeholder behind so
-        // the Markdown parser never sees them.
+        // Pull out fenced FEN and PGN blocks first, leaving placeholders behind
+        // so the Markdown parser never alters their contents.
         [$text, $boards] = self::extractBoards($markdown);
+        [$text, $games] = self::extractGames($text);
 
         $html = (string) self::converter()->convert($text);
 
@@ -42,6 +43,14 @@ class Markdown
             $html = str_replace(
                 ['<p>'.$token.'</p>', $token],
                 view('partials.inline-board', $board)->render(),
+                $html
+            );
+        }
+
+        foreach ($games as $token => $game) {
+            $html = str_replace(
+                ['<p>'.$token.'</p>', $token],
+                view('partials.inline-game', $game)->render(),
                 $html
             );
         }
@@ -126,6 +135,92 @@ class Markdown
         $options['side_to_move'] = ChessNotation::sideToMove($options['fen']);
 
         return $options;
+    }
+
+    /**
+     * Replace ```pgn ... ``` blocks with placeholders and collect their data.
+     *
+     * @return array{0: string, 1: array<string, array<string, mixed>>}
+     */
+    protected static function extractGames(string $markdown): array
+    {
+        $games = [];
+        $index = 0;
+
+        $text = preg_replace_callback(
+            '/^```pgn\s*\n(.*?)\n?```\s*$/ms',
+            function (array $m) use (&$games, &$index) {
+                $game = self::parseGameBlock($m[1], $index);
+
+                if ($game === null) {
+                    return $m[0];
+                }
+
+                $token = 'CHESSGAMEPLACEHOLDER'.$index++;
+                $games[$token] = $game;
+
+                return $token;
+            },
+            $markdown
+        ) ?? $markdown;
+
+        return [$text, $games];
+    }
+
+    /**
+     * Optional leading "Caption:" / "Orientation:" metadata lines followed by a
+     * standard PGN (header tags and/or numbered moves).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected static function parseGameBlock(string $block, int $index): ?array
+    {
+        $lines = preg_split('/\r?\n/', trim($block)) ?: [];
+        $caption = null;
+        $orientation = 'white';
+
+        while ($lines !== []) {
+            $trimmed = trim($lines[0]);
+
+            if ($trimmed === '') {
+                array_shift($lines);
+
+                continue;
+            }
+
+            if (preg_match('/^(caption|orientation)\s*:\s*(.*)$/i', $trimmed, $m)) {
+                array_shift($lines);
+                $key = Str::lower($m[1]);
+                $value = trim($m[2]);
+
+                if ($key === 'caption' && $value !== '') {
+                    $caption = $value;
+                } elseif ($key === 'orientation') {
+                    $orientation = Str::lower($value) === 'black' ? 'black' : 'white';
+                }
+
+                continue;
+            }
+
+            break;
+        }
+
+        $pgn = trim(implode("\n", $lines));
+
+        if (! ChessNotation::isValidPgn($pgn)) {
+            return null;
+        }
+
+        $parsed = ChessNotation::parseGame($pgn);
+
+        return [
+            'pgn' => $pgn,
+            'caption' => $caption,
+            'orientation' => $orientation,
+            'headers' => $parsed['headers'],
+            'moveText' => $parsed['moveText'],
+            'viewerId' => 'inline-'.$index,
+        ];
     }
 
     protected static function converter(): MarkdownConverter

@@ -1,6 +1,7 @@
 import CodeBlock from '@tiptap/extension-code-block';
 import { Chessground } from 'chessground';
 import { Chess } from 'chess.js';
+import { formatParsedMoves, parsePgnBlock } from './chess-notation';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQK2R w KQkq - 0 1';
 export const EMPTY_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
@@ -86,21 +87,24 @@ export function formatFenBlock({ fen, caption = '', orientation = 'white', solut
 }
 
 /**
- * Extends TipTap's standard CodeBlock so ```fen blocks round-trip cleanly
- * through @tiptap/markdown while displaying a real Chessground diagram card in
- * Visual mode. Non-fen code blocks keep ordinary code editing behaviour.
+ * Extends TipTap's standard CodeBlock so ```fen and ```pgn blocks round-trip
+ * cleanly through @tiptap/markdown while displaying real Chessground preview
+ * cards in Visual mode. Other code blocks keep ordinary code editing behaviour.
  */
 export const FenCodeBlock = CodeBlock.extend({
     addOptions() {
         return {
             ...this.parent?.(),
             onEditFen: null,
+            onEditPgn: null,
         };
     },
 
     addNodeView() {
         return ({ node, editor, getPos }) => {
-            if ((node.attrs.language || '').toLowerCase() !== 'fen') {
+            const initialLang = (node.attrs.language || '').toLowerCase();
+
+            if (initialLang !== 'fen' && initialLang !== 'pgn') {
                 const pre = document.createElement('pre');
                 const code = document.createElement('code');
                 if (node.attrs.language) {
@@ -113,7 +117,8 @@ export const FenCodeBlock = CodeBlock.extend({
                     contentDOM: code,
                     update(updatedNode) {
                         if (updatedNode.type !== node.type) return false;
-                        if ((updatedNode.attrs.language || '').toLowerCase() === 'fen') {
+                        const nextLang = (updatedNode.attrs.language || '').toLowerCase();
+                        if (nextLang === 'fen' || nextLang === 'pgn') {
                             return false;
                         }
                         return true;
@@ -134,8 +139,8 @@ export const FenCodeBlock = CodeBlock.extend({
                     boardInstance = null;
                 }
 
-                const parsed = parseFenBlock(currentNode.textContent);
                 dom.replaceChildren();
+                const isPgn = (currentNode.attrs.language || '').toLowerCase() === 'pgn';
 
                 const boardWrap = document.createElement('div');
                 boardWrap.className = 'rich-editor-fen-card__board board-frame';
@@ -148,38 +153,98 @@ export const FenCodeBlock = CodeBlock.extend({
 
                 const badge = document.createElement('span');
                 badge.className = 'badge bg-club-100 text-club-800';
-                badge.textContent = 'Chess board';
+                badge.textContent = isPgn ? 'Playable game' : 'Chess board';
 
                 const meta = document.createElement('span');
                 meta.className = 'text-xs text-stone-500';
-                meta.textContent = parsed.valid
-                    ? `${parsed.turn === 'b' ? 'Black' : 'White'} to move · ${
-                          parsed.orientation === 'black' ? "Black's side" : "White's side"
-                      }`
-                    : 'Needs a valid FEN';
 
-                header.append(badge, meta);
-                details.appendChild(header);
+                let previewFen = START_FEN;
+                let previewOrientation = 'white';
 
-                if (parsed.caption) {
-                    const captionEl = document.createElement('p');
-                    captionEl.className = 'mt-2 text-sm font-medium text-stone-800';
-                    captionEl.textContent = parsed.caption;
-                    details.appendChild(captionEl);
-                }
+                if (isPgn) {
+                    const parsed = parsePgnBlock(currentNode.textContent);
+                    previewOrientation = parsed.orientation;
 
-                if (parsed.solution) {
-                    const solEl = document.createElement('p');
-                    solEl.className = 'mt-1 text-xs text-stone-600';
-                    solEl.textContent = `Answer: ${parsed.solution}`;
-                    details.appendChild(solEl);
-                }
+                    if (parsed.valid) {
+                        const moves = parsed.game.moves;
+                        const lastMove = moves[moves.length - 1];
+                        previewFen = lastMove?.fen || parsed.game.startFen || START_FEN;
+                        const fullMoves = Math.ceil(moves.length / 2);
+                        const result = parsed.game.headers?.Result;
+                        meta.textContent =
+                            `${fullMoves} ${fullMoves === 1 ? 'move' : 'moves'}` +
+                            (result && result !== '*' ? ` · ${result}` : '') +
+                            ` · ${parsed.orientation === 'black' ? "Black's side" : "White's side"}`;
+                    } else {
+                        meta.textContent = 'Needs a valid PGN';
+                    }
 
-                if (!parsed.valid && parsed.error) {
-                    const errEl = document.createElement('p');
-                    errEl.className = 'mt-2 text-xs font-medium text-amber-700';
-                    errEl.textContent = `Check FEN: ${parsed.error}`;
-                    details.appendChild(errEl);
+                    header.append(badge, meta);
+                    details.appendChild(header);
+
+                    const white = parsed.game?.headers?.White;
+                    const black = parsed.game?.headers?.Black;
+                    if (white || black) {
+                        const playersEl = document.createElement('p');
+                        playersEl.className = 'mt-2 text-sm font-semibold text-stone-900';
+                        playersEl.textContent = `${white || 'White'} vs ${black || 'Black'}`;
+                        details.appendChild(playersEl);
+                    }
+
+                    if (parsed.caption) {
+                        const captionEl = document.createElement('p');
+                        captionEl.className = 'mt-1 text-sm text-stone-700';
+                        captionEl.textContent = parsed.caption;
+                        details.appendChild(captionEl);
+                    }
+
+                    if (parsed.valid) {
+                        const movesEl = document.createElement('p');
+                        movesEl.className = 'mt-1.5 font-mono text-xs text-stone-600';
+                        movesEl.textContent = formatParsedMoves(parsed.game, { maxPlies: 10 });
+                        details.appendChild(movesEl);
+                    } else if (parsed.error) {
+                        const errEl = document.createElement('p');
+                        errEl.className = 'mt-2 text-xs font-medium text-amber-700';
+                        errEl.textContent = `Check PGN: ${parsed.error}`;
+                        details.appendChild(errEl);
+                    }
+                } else {
+                    const parsed = parseFenBlock(currentNode.textContent);
+                    previewOrientation = parsed.orientation;
+                    previewFen = parsed.valid
+                        ? parsed.fen
+                        : (parsed.fen || START_FEN).split(/\s+/)[0] || START_FEN;
+
+                    meta.textContent = parsed.valid
+                        ? `${parsed.turn === 'b' ? 'Black' : 'White'} to move · ${
+                              parsed.orientation === 'black' ? "Black's side" : "White's side"
+                          }`
+                        : 'Needs a valid FEN';
+
+                    header.append(badge, meta);
+                    details.appendChild(header);
+
+                    if (parsed.caption) {
+                        const captionEl = document.createElement('p');
+                        captionEl.className = 'mt-2 text-sm font-medium text-stone-800';
+                        captionEl.textContent = parsed.caption;
+                        details.appendChild(captionEl);
+                    }
+
+                    if (parsed.solution) {
+                        const solEl = document.createElement('p');
+                        solEl.className = 'mt-1 text-xs text-stone-600';
+                        solEl.textContent = `Answer: ${parsed.solution}`;
+                        details.appendChild(solEl);
+                    }
+
+                    if (!parsed.valid && parsed.error) {
+                        const errEl = document.createElement('p');
+                        errEl.className = 'mt-2 text-xs font-medium text-amber-700';
+                        errEl.textContent = `Check FEN: ${parsed.error}`;
+                        details.appendChild(errEl);
+                    }
                 }
 
                 const actions = document.createElement('div');
@@ -188,11 +253,13 @@ export const FenCodeBlock = CodeBlock.extend({
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
                 editBtn.className = 'btn-secondary !px-3 !py-1.5 text-xs';
-                editBtn.textContent = 'Edit board';
+                editBtn.textContent = isPgn ? 'Edit PGN' : 'Edit board';
                 editBtn.addEventListener('click', (event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    if (typeof this.options.onEditFen === 'function') {
+                    if (isPgn && typeof this.options.onEditPgn === 'function') {
+                        this.options.onEditPgn(currentNode, getPos);
+                    } else if (!isPgn && typeof this.options.onEditFen === 'function') {
                         this.options.onEditFen(currentNode, getPos);
                     }
                 });
@@ -219,10 +286,9 @@ export const FenCodeBlock = CodeBlock.extend({
 
                 dom.append(boardWrap, details);
 
-                const placement = (parsed.fen || START_FEN).split(/\s+/)[0];
                 boardInstance = Chessground(boardWrap, {
-                    fen: parsed.valid ? parsed.fen : placement || START_FEN,
-                    orientation: parsed.orientation === 'black' ? 'black' : 'white',
+                    fen: previewFen,
+                    orientation: previewOrientation === 'black' ? 'black' : 'white',
                     viewOnly: true,
                     coordinates: false,
                     animation: { enabled: false },
@@ -234,11 +300,14 @@ export const FenCodeBlock = CodeBlock.extend({
 
             return {
                 dom,
-                stopEvent: (event) => event.target instanceof HTMLElement && Boolean(event.target.closest('button')),
+                stopEvent: (event) =>
+                    event.target instanceof HTMLElement && Boolean(event.target.closest('button')),
                 ignoreMutation: () => true,
                 update(updatedNode) {
                     if (updatedNode.type !== currentNode.type) return false;
-                    if ((updatedNode.attrs.language || '').toLowerCase() !== 'fen') {
+                    const prevLang = (currentNode.attrs.language || '').toLowerCase();
+                    const nextLang = (updatedNode.attrs.language || '').toLowerCase();
+                    if (nextLang !== prevLang) {
                         return false;
                     }
                     if (updatedNode.textContent !== currentNode.textContent) {

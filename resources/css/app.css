@@ -379,7 +379,7 @@ cg-board square.occupied-green-dark {
 --------------------------------------------------------------------------- */
 
 .rich-editor__btn:not(.hidden) {
-    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-200/75 hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-200/75 hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
 }
 
 .rich-editor__btn[data-active='true'] {
@@ -387,7 +387,7 @@ cg-board square.occupied-green-dark {
 }
 
 .rich-editor__divider {
-    @apply mx-1 h-4 w-px bg-stone-300/80;
+    @apply mx-0.5 h-4 w-px bg-stone-300/80;
 }
 
 .rich-editor__mode-btn {
@@ -396,6 +396,10 @@ cg-board square.occupied-green-dark {
 
 .rich-editor__mode-btn[data-active='true'] {
     @apply bg-white text-club-900 shadow-xs;
+}
+
+.rich-editor__chip {
+    @apply inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-stone-200 bg-white px-2 text-xs font-medium text-stone-800 transition-colors hover:border-club-400 hover:bg-club-50 hover:text-club-900;
 }
 
 .rich-editor__bar:not(.hidden),
