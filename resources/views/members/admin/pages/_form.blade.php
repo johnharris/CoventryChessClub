@@ -13,11 +13,14 @@
 
         <div>
             <label for="body" class="field-label">Page content</label>
-            <textarea id="body" name="body" rows="20" class="field-input font-mono text-sm">{{ old('body', $page?->body ?? '') }}</textarea>
-            <p class="field-hint">
-                Markdown, exactly as in posts — headings, lists, links, tables, and
-                <code class="font-mono text-xs">```fen</code> blocks for diagrams.
-            </p>
+            <x-rich-editor
+                name="body"
+                id="body"
+                :value="old('body', $page?->body ?? '')"
+                :rows="20"
+                placeholder="Start writing the page content…"
+                label="Page content"
+            />
             @error('body') <p class="field-error">{{ $message }}</p> @enderror
         </div>
     </div>

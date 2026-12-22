@@ -194,7 +194,7 @@ function initBodyImages(scope) {
     const toolbar = scope.querySelector('[data-body-images]');
     const textarea = scope.querySelector('[data-body-input]');
 
-    if (!textarea) {
+    if (!textarea || textarea.closest('[data-rich-editor]')) {
         return;
     }
 

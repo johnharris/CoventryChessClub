@@ -289,47 +289,14 @@
         @endif
     </label>
 
-    {{-- Image toolbar. Uploads happen without leaving the page, so nothing
-         already typed is lost. --}}
-    <div class="mb-2 flex flex-wrap items-center gap-2" data-body-images>
-        <label class="btn-secondary cursor-pointer text-sm">
-            <span data-insert-label>Add a photograph</span>
-            <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif"
-                   class="hidden" data-insert-file>
-        </label>
-        <a href="{{ route('members.media.index') }}" target="_blank" rel="noopener"
-           class="text-sm font-medium text-club-700 hover:text-club-900">Image library &rarr;</a>
-        <span class="text-xs text-stone-500" data-insert-status aria-live="polite"></span>
-    </div>
-
-    <textarea id="body" name="body" rows="16" class="field-input font-mono text-sm"
-              data-body-input data-drop-target>{{ old('body', $post?->body ?? '') }}</textarea>
-    <p class="mt-1.5 text-xs text-stone-500">
-        You can also drag a photograph straight onto the box above.
-    </p>
-
-    <div class="mt-2.5 rounded-lg bg-stone-50 p-3.5 text-sm text-stone-600 ring-1 ring-stone-200">
-        <p class="font-medium text-stone-800">Formatting</p>
-        <p class="mt-1.5">
-            Markdown: <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">## Heading</code>,
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">**bold**</code>,
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">*italic*</code>,
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">- lists</code>,
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">[link](https://…)</code>, and tables.
-        </p>
-        <p class="mt-2">
-            Photographs are inserted as
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">![description](address)</code>.
-            The description is read aloud to visitors using a screen reader, so it is worth writing.
-        </p>
-        <p class="mt-2">
-            To drop a board into the text, use a fenced block starting with
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">```fen</code>, the FEN on the
-            next line, then optional <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">Caption:</code>,
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">Orientation:</code> and
-            <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs">Solution:</code> lines.
-        </p>
-    </div>
+    <x-rich-editor
+        name="body"
+        id="body"
+        :value="old('body', $post?->body ?? '')"
+        :rows="16"
+        placeholder="Start writing your post…"
+        label="Post body"
+    />
     @error('body') <p class="field-error">{{ $message }}</p> @enderror
 </div>
 
