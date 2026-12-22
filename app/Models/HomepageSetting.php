@@ -6,11 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class HomepageSetting extends Model
 {
-    public const DEFAULT_FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 4 6';
+    public const ITALIAN_GAME_FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 4 6';
 
-    public const DEFAULT_ORIENTATION = 'white';
+    public const ITALIAN_GAME_ORIENTATION = 'white';
 
-    public const DEFAULT_CAPTION = 'The Italian Game — one of the openings you will meet on a club night';
+    public const ITALIAN_GAME_CAPTION = 'The Italian Game — one of the openings you will meet on a club night';
+
+    public const CHRISTMAS_TREE_FEN = '8/8/4Q3/4b3/4R3/3pKp2/8/1N1rkr1N w - - 0 1';
+
+    public const CHRISTMAS_TREE_ORIENTATION = 'white';
+
+    public const CHRISTMAS_TREE_CAPTION = '“Christmas tree” (Leon Fontaine, 1969) — White to mate in two';
+
+    public const DEFAULT_FEN = self::CHRISTMAS_TREE_FEN;
+
+    public const DEFAULT_ORIENTATION = self::CHRISTMAS_TREE_ORIENTATION;
+
+    public const DEFAULT_CAPTION = self::CHRISTMAS_TREE_CAPTION;
 
     protected $fillable = [
         'hero_fen',
@@ -19,7 +31,7 @@ class HomepageSetting extends Model
     ];
 
     /**
-     * Return the club's saved homepage position, or the built-in Italian Game
+     * Return the club's saved homepage position, or the built-in default
      * without writing to the database during a public page request.
      */
     public static function current(): self
@@ -34,6 +46,16 @@ class HomepageSetting extends Model
             'hero_fen' => self::DEFAULT_FEN,
             'hero_orientation' => self::DEFAULT_ORIENTATION,
             'hero_caption' => self::DEFAULT_CAPTION,
+        ];
+    }
+
+    /** @return array{hero_fen: string, hero_orientation: string, hero_caption: string} */
+    public static function italianGame(): array
+    {
+        return [
+            'hero_fen' => self::ITALIAN_GAME_FEN,
+            'hero_orientation' => self::ITALIAN_GAME_ORIENTATION,
+            'hero_caption' => self::ITALIAN_GAME_CAPTION,
         ];
     }
 }

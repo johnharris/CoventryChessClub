@@ -42,7 +42,7 @@ class HomepageController extends Controller
 
     public function reset(): RedirectResponse
     {
-        HomepageSetting::query()->updateOrCreate(['id' => 1], HomepageSetting::defaults());
+        HomepageSetting::query()->updateOrCreate(['id' => 1], HomepageSetting::italianGame());
 
         return redirect()->route('members.homepage.edit')
             ->with('status', 'Homepage position restored to the Italian Game.');
